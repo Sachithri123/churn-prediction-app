@@ -185,7 +185,8 @@ if st.button("Predict churn risk", use_container_width=True, type="primary"):
 
     with st.spinner("Generating personalised recommendation..."):
         try:
-            client   = anthropic.Anthropic()
+            import os
+            client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
             message  = client.messages.create(
                 model      = "claude-sonnet-4-20250514",
                 max_tokens = 400,
