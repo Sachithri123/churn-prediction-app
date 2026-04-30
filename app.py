@@ -31,9 +31,9 @@ page = st.sidebar.radio("Go to", [
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 1 — OVERVIEW
 # ══════════════════════════════════════════════════════════════════════════════
-if page == "🏠 Overview":
+if page == "Overview":
 
-    st.title("📊 Customer Churn Prediction System")
+    st.title("Customer Churn Prediction System")
     st.caption("Customer Churn Prediction and Retention Decision Support System")
     st.divider()
 
