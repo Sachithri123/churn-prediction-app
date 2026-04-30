@@ -4,6 +4,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
+import json
 import plotly.graph_objects as go
 import plotly.express as px
 import warnings
@@ -13,19 +14,46 @@ warnings.filterwarnings('ignore')
 model  = joblib.load('best_churn_model.pkl')
 scaler = joblib.load('scaler.pkl')
 
+# ── Load metrics from main.py output files ────────────────────────────────────
+with open('model_metrics.json', 'r') as f:
+    model_metrics = json.load(f)
+
+with open('business_insights.json', 'r') as f:
+    business_insights = json.load(f)
+
+with open('dataset_summary.json', 'r') as f:
+    dataset_summary = json.load(f)
+
+shap_data = pd.read_csv('shap_importance.csv')
+
+# ── Build model comparison dataframe from real metrics ────────────────────────
+model_df = pd.DataFrame([
+    {
+        'Model'   : name,
+        'AUC-ROC' : vals['AUC-ROC'],
+        'F1'      : vals['F1 Score'],
+        'Recall'  : vals['Recall'],
+        'Accuracy': vals['Accuracy'],
+    }
+    for name, vals in model_metrics.items()
+]).sort_values('AUC-ROC', ascending=False)
+
+# ── Best model stats for headline metrics ─────────────────────────────────────
+best_name = model_df.iloc[0]['Model']
+best      = model_metrics[best_name]
+
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title = "Churn Prediction System",
-    page_icon  = "📊",
     layout     = "wide"
 )
 
 # ── Sidebar navigation ────────────────────────────────────────────────────────
 st.sidebar.title("Navigation")
 page = st.sidebar.radio("Go to", [
-    "🏠 Overview",
-    "🔍 Predict Customer",
-    "ℹ️ About"
+    "Overview",
+    "Predict Customer",
+    "About"
 ])
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -37,114 +65,124 @@ if page == "Overview":
     st.caption("Customer Churn Prediction and Retention Decision Support System")
     st.divider()
 
-    # ── Model performance metrics ─────────────────────────────────────────────
-    st.subheader("Model performance")
+    # ── Dataset summary ───────────────────────────────────────────────────────
+    st.subheader("Dataset summary")
+    d1, d2, d3, d4 = st.columns(4)
+    d1.metric("Total customers",
+              f"{dataset_summary['total_customers']:,}")
+    d2.metric("Churn rate",
+              f"{dataset_summary['churn_rate']}%")
+    d3.metric("Churned customers",
+              f"{dataset_summary['churned']:,}")
+    d4.metric("Features used",
+              f"{dataset_summary['total_features']}")
+
+    st.divider()
+
+    # ── Best model headline metrics ───────────────────────────────────────────
+    st.subheader(f"Best model performance — {best_name}")
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("AUC-ROC",   "84.6%", "✓ Target 80%")
-    m2.metric("Recall",    "82.3%", "Catches 82/100 churners")
-    m3.metric("F1 Score",  "63.4%", "Best achieved")
-    m4.metric("Accuracy",  "77.9%", "Overall")
+    m1.metric("AUC-ROC",
+              f"{best['AUC-ROC']}%",
+              "Target was 80%")
+    m2.metric("Recall",
+              f"{best['Recall']}%",
+              f"Catches {round(best['Recall'])} in 100 churners")
+    m3.metric("F1 Score",
+              f"{best['F1 Score']}%")
+    m4.metric("Accuracy",
+              f"{best['Accuracy']}%")
 
     st.divider()
 
     # ── Model comparison chart ────────────────────────────────────────────────
     st.subheader("Model comparison")
-
-    model_data = pd.DataFrame({
-        'Model'  : ['Logistic Regression', 'Random Forest',
-                    'XGBoost', 'LightGBM'],
-        'AUC-ROC': [83.93, 84.62, 82.97, 84.01],
-        'F1'     : [62.36, 63.43, 61.60, 61.15],
-        'Recall' : [73.53, 75.13, 62.83, 64.17],
-    })
-
     col1, col2 = st.columns(2)
 
     with col1:
         fig_auc = px.bar(
-            model_data, x='Model', y='AUC-ROC',
+            model_df, x='Model', y='AUC-ROC',
             title='AUC-ROC by model',
             color='AUC-ROC',
             color_continuous_scale='Teal',
-            range_y=[80, 86]
+            range_y=[
+                model_df['AUC-ROC'].min() - 2,
+                model_df['AUC-ROC'].max() + 2
+            ]
         )
-        fig_auc.add_hline(y=80, line_dash="dash",
-                          line_color="red",
-                          annotation_text="Target 80%")
-        fig_auc.update_layout(showlegend=False,
-                               plot_bgcolor='rgba(0,0,0,0)',
-                               paper_bgcolor='rgba(0,0,0,0)')
+        fig_auc.add_hline(
+            y=80, line_dash="dash",
+            line_color="red",
+            annotation_text="Target 80%"
+        )
+        fig_auc.update_layout(
+            showlegend=False,
+            plot_bgcolor='rgba(0,0,0,0)',
+            paper_bgcolor='rgba(0,0,0,0)'
+        )
         st.plotly_chart(fig_auc, use_container_width=True)
 
     with col2:
         fig_f1 = px.bar(
-            model_data, x='Model', y=['F1', 'Recall'],
+            model_df, x='Model', y=['F1', 'Recall'],
             title='F1 Score vs Recall by model',
             barmode='group',
             color_discrete_sequence=['#378ADD', '#1D9E75']
         )
-        fig_f1.update_layout(plot_bgcolor='rgba(0,0,0,0)',
-                              paper_bgcolor='rgba(0,0,0,0)')
+        fig_f1.update_layout(
+            plot_bgcolor='rgba(0,0,0,0)',
+            paper_bgcolor='rgba(0,0,0,0)'
+        )
         st.plotly_chart(fig_f1, use_container_width=True)
 
     st.divider()
 
-    # ── Top churn drivers ─────────────────────────────────────────────────────
+    # ── SHAP feature importance ───────────────────────────────────────────────
     st.subheader("Top churn drivers (from SHAP analysis)")
 
-    shap_data = pd.DataFrame({
-        'Feature'   : ['Contract', 'Monthly Charges', 'Dependents',
-                       'Tenure Months', 'Internet Service',
-                       'Total Charges', 'Online Security',
-                       'Tech Support', 'Charges Per Month',
-                       'Payment Method'],
-        'Importance': [1.2465, 0.9597, 0.8493, 0.5392,
-                       0.3909, 0.3863, 0.3731, 0.3601,
-                       0.3132, 0.2923]
-    }).sort_values('Importance')
+    shap_sorted = shap_data.sort_values('Importance', ascending=True)
 
     fig_shap = px.bar(
-        shap_data, x='Importance', y='Feature',
+        shap_sorted, x='Importance', y='Feature',
         orientation='h',
         title='Mean SHAP value — higher = stronger churn predictor',
         color='Importance',
         color_continuous_scale='Reds'
     )
-    fig_shap.update_layout(showlegend=False,
-                            plot_bgcolor='rgba(0,0,0,0)',
-                            paper_bgcolor='rgba(0,0,0,0)')
+    fig_shap.update_layout(
+        showlegend=False,
+        plot_bgcolor='rgba(0,0,0,0)',
+        paper_bgcolor='rgba(0,0,0,0)'
+    )
     st.plotly_chart(fig_shap, use_container_width=True)
 
     st.divider()
 
-    # ── Key business insights ─────────────────────────────────────────────────
+    # ── Business insights from real data ──────────────────────────────────────
     st.subheader("Key business insights from data")
 
-    i1, i2, i3, i4 = st.columns(4)
-    i1.metric("Month-to-month churn", "42.7%",
-              "vs 11% for 2-year contracts")
-    i2.metric("Electronic check churn", "45.3%",
-              "Highest of all payment methods")
-    i3.metric("No online security churn", "41.8%",
-              "vs 14% with security")
-    i4.metric("New customer churn", "High",
-              "Tenure < 12 months at risk")
+    insight_cols = st.columns(len(business_insights))
+    for i, (col_name, data) in enumerate(business_insights.items()):
+        insight_cols[i].metric(
+            label = f"{col_name} churn",
+            value = f"{data['churn_rate']}%",
+            delta = f"Highest: {data['worst_value']}"
+        )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 2 — PREDICT CUSTOMER
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "🔍 Predict Customer":
+elif page == "Predict Customer":
 
-    st.title("🔍 Predict Customer Churn Risk")
+    st.title("Predict Customer Churn Risk")
     st.caption("Enter customer details below and click Predict")
     st.divider()
 
-    # ── Input form ────────────────────────────────────────────────────────────
     col1, col2 = st.columns(2)
 
     with col1:
-        st.subheader("Contract & billing")
+        st.subheader("Contract and billing")
         contract        = st.selectbox("Contract type",
                             ["Month-to-month", "One year", "Two year"])
         monthly_charges = st.number_input("Monthly charges ($)",
@@ -156,7 +194,7 @@ elif page == "🔍 Predict Customer":
                              "Credit card (automatic)"])
 
     with col2:
-        st.subheader("Services & profile")
+        st.subheader("Services and profile")
         internet        = st.selectbox("Internet service",
                             ["Fiber optic", "DSL", "No"])
         online_security = st.selectbox("Online security", ["No", "Yes"])
@@ -165,11 +203,9 @@ elif page == "🔍 Predict Customer":
 
     st.divider()
 
-    # ── Predict button ────────────────────────────────────────────────────────
     if st.button("Predict churn risk",
                  use_container_width=True, type="primary"):
 
-        # ── Build input ───────────────────────────────────────────────────────
         input_dict = {
             'Tenure Months'    : [tenure],
             'Monthly Charges'  : [monthly_charges],
@@ -222,11 +258,9 @@ elif page == "🔍 Predict Customer":
         else:
             risk = "Low"
 
-        # ── Results layout ────────────────────────────────────────────────────
         res_col1, res_col2 = st.columns([1, 1])
 
         with res_col1:
-            # Gauge chart
             gauge_color = ("#D85A30" if risk == "High"
                            else ("#FAC775" if risk == "Medium"
                                  else "#1D9E75"))
@@ -245,40 +279,38 @@ elif page == "🔍 Predict Customer":
                         {"range": [70, 100],"color": "#FAECE7"},
                     ],
                     "threshold": {
-                        "line" : {"color": "red", "width": 4},
+                        "line"     : {"color": "red", "width": 4},
                         "thickness": 0.75,
-                        "value": 70
+                        "value"    : 70
                     }
                 }
             ))
             fig_gauge.update_layout(
-                height=300,
-                paper_bgcolor='rgba(0,0,0,0)',
-                font_color='gray'
+                height        = 300,
+                paper_bgcolor = 'rgba(0,0,0,0)',
+                font_color    = 'gray'
             )
             st.plotly_chart(fig_gauge, use_container_width=True)
 
         with res_col2:
-            # Risk summary
             st.subheader("Risk summary")
             if risk == "High":
-                st.error(f"🔴 HIGH RISK — {pct}% churn probability")
+                st.error(f"HIGH RISK — {pct}% churn probability")
             elif risk == "Medium":
-                st.warning(f"🟡 MEDIUM RISK — {pct}% churn probability")
+                st.warning(f"MEDIUM RISK — {pct}% churn probability")
             else:
-                st.success(f"🟢 LOW RISK — {pct}% churn probability")
+                st.success(f"LOW RISK — {pct}% churn probability")
 
             st.write("**Customer profile summary:**")
-            st.write(f"- Contract   : {contract}")
-            st.write(f"- Charges    : ${monthly_charges:.0f}/month")
-            st.write(f"- Tenure     : {int(tenure)} months")
-            st.write(f"- Payment    : {payment_method}")
-            st.write(f"- Security   : {online_security} | "
+            st.write(f"- Contract  : {contract}")
+            st.write(f"- Charges   : ${monthly_charges:.0f}/month")
+            st.write(f"- Tenure    : {int(tenure)} months")
+            st.write(f"- Payment   : {payment_method}")
+            st.write(f"- Security  : {online_security} | "
                      f"Tech support: {tech_support}")
 
         st.divider()
 
-        # ── Risk factors ──────────────────────────────────────────────────────
         st.subheader("Why this customer is at risk")
         factors = []
         if contract == "Month-to-month":
@@ -297,15 +329,14 @@ elif page == "🔍 Predict Customer":
             factors.append("No major risk signals detected in this profile")
 
         for f in factors:
-            st.warning(f, icon="⚠️")
+            st.warning(f)
 
         st.divider()
 
-        # ── Recommendation ────────────────────────────────────────────────────
         st.subheader("Recommended retention action")
 
         if risk == "High" and contract == "Month-to-month" and monthly_charges > 65:
-            st.success("Offer a contract upgrade discount", icon="✅")
+            st.success("Offer a contract upgrade discount")
             st.write("This customer is paying a high price with no lock-in. "
                      "A discount for switching to annual reduces their cost "
                      "and removes the freedom to cancel monthly.")
@@ -313,49 +344,49 @@ elif page == "🔍 Predict Customer":
             st.warning("**Urgency:** Phone call within 24 hours by account manager")
 
         elif risk == "High" and tenure >= 24:
-            st.success("Priority loyalty retention call", icon="✅")
+            st.success("Priority loyalty retention call")
             st.write("This is a long-term customer showing sudden churn signals. "
                      "They carry high lifetime value — losing them is very costly.")
             st.info("**Offer:** Dedicated account manager + loyalty reward")
             st.warning("**Urgency:** Senior agent call within 48 hours")
 
         elif risk == "High" and online_security == "No" and tech_support == "No":
-            st.success("Offer a free service bundle", icon="✅")
+            st.success("Offer a free service bundle")
             st.write("No protection or support services means low perceived value. "
                      "Adding these for free increases retention motivation.")
             st.info("**Offer:** Free 3-month trial of Online Security + Tech Support")
             st.warning("**Urgency:** Email + in-app notification within 72 hours")
 
         elif risk == "High" and payment_method == "Electronic check":
-            st.success("Incentivise payment method switch", icon="✅")
+            st.success("Incentivise payment method switch")
             st.write("Electronic check is the payment method most strongly linked "
                      "to churn (45% churn rate). Auto-pay reduces friction.")
             st.info("**Offer:** $10/month discount for switching to bank auto-pay")
             st.warning("**Urgency:** SMS + email campaign within 1 week")
 
         elif risk == "High" and tenure < 12:
-            st.success("New customer success outreach", icon="✅")
+            st.success("New customer success outreach")
             st.write("New customer already showing churn signals — early support "
                      "dramatically improves retention.")
             st.info("**Offer:** Free 1-on-1 onboarding call + first month credit")
             st.warning("**Urgency:** Welcome call within 48 hours")
 
         elif risk == "High":
-            st.success("Priority retention outreach", icon="✅")
+            st.success("Priority retention outreach")
             st.write("This customer is at high risk. Personalised outreach "
                      "with an incentive can prevent loss.")
             st.info("**Offer:** Personalised discount or loyalty reward")
             st.warning("**Urgency:** Contact within 48 hours")
 
         elif risk == "Medium":
-            st.info("Proactive satisfaction check-in", icon="ℹ️")
+            st.info("Proactive satisfaction check-in")
             st.write("Moderate risk detected. A low-effort check-in now "
                      "prevents this customer becoming high risk later.")
             st.info("**Offer:** Satisfaction survey + 500 loyalty points reward")
             st.caption("Contact within 2 weeks via email")
 
         else:
-            st.success("No urgent action needed", icon="✅")
+            st.success("No urgent action needed")
             st.write("This customer shows low churn risk. "
                      "Maintain the relationship through regular communication.")
             st.caption("Include in next monthly newsletter batch")
@@ -364,9 +395,9 @@ elif page == "🔍 Predict Customer":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE 3 — ABOUT
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "ℹ️ About":
+elif page == "About":
 
-    st.title("ℹ️ About this project")
+    st.title("About this project")
     st.divider()
 
     col1, col2 = st.columns(2)
@@ -391,12 +422,12 @@ elif page == "ℹ️ About":
 
     with col2:
         st.subheader("Dataset")
-        st.write("""
-        - Source  : Telco Customer Churn (IBM/Kaggle)
-        - Records : 7,043 customers
-        - Features: 33 columns
-        - Target  : Churn Label (Yes/No)
-        - Churn rate: 26.5%
+        st.write(f"""
+        - Source     : Telco Customer Churn (IBM/Kaggle)
+        - Records    : {dataset_summary['total_customers']:,} customers
+        - Churn rate : {dataset_summary['churn_rate']}%
+        - Churned    : {dataset_summary['churned']:,} customers
+        - Stayed     : {dataset_summary['stayed']:,} customers
         """)
 
         st.subheader("Methods used")
@@ -411,18 +442,24 @@ elif page == "ℹ️ About":
 
     st.divider()
 
+    # ── Model table — loaded from real metrics ────────────────────────────────
     st.subheader("Model performance summary")
 
-    perf_data = {
-        'Model'    : ['Logistic Regression', 'Random Forest',
-                      'XGBoost', 'LightGBM'],
-        'AUC-ROC'  : ['83.93%', '84.62%', '82.97%', '84.01%'],
-        'F1 Score' : ['62.36%', '63.43%', '61.60%', '61.15%'],
-        'Recall'   : ['73.53%', '75.13%', '62.83%', '64.17%'],
-        'Status'   : ['✓ AUC passed', '✓ AUC passed',
-                      '✓ AUC passed', '✓ AUC passed']
-    }
-    st.dataframe(pd.DataFrame(perf_data), use_container_width=True)
+    perf_rows = []
+    for name, vals in model_metrics.items():
+        perf_rows.append({
+            'Model'    : name,
+            'AUC-ROC'  : f"{vals['AUC-ROC']}%",
+            'F1 Score' : f"{vals['F1 Score']}%",
+            'Recall'   : f"{vals['Recall']}%",
+            'Accuracy' : f"{vals['Accuracy']}%",
+            'AUC target': 'Passed' if vals['AUC-ROC'] > 80 else 'Below target'
+        })
+
+    st.dataframe(
+        pd.DataFrame(perf_rows),
+        use_container_width=True
+    )
 
     st.divider()
 

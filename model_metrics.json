@@ -1,0 +1,30 @@
+{
+  "Logistic Regression": {
+    "AUC-ROC": 83.93,
+    "F1 Score": 62.36,
+    "Recall": 73.53,
+    "Accuracy": 76.44,
+    "Precision": 54.13
+  },
+  "XGBoost": {
+    "AUC-ROC": 82.97,
+    "F1 Score": 61.6,
+    "Recall": 62.83,
+    "Accuracy": 79.21,
+    "Precision": 60.41
+  },
+  "LightGBM": {
+    "AUC-ROC": 84.01,
+    "F1 Score": 61.15,
+    "Recall": 64.17,
+    "Accuracy": 78.35,
+    "Precision": 58.39
+  },
+  "Random Forest": {
+    "AUC-ROC": 83.26,
+    "F1 Score": 59.56,
+    "Recall": 61.23,
+    "Accuracy": 77.93,
+    "Precision": 57.97
+  }
+}

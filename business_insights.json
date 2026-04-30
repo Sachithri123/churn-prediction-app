@@ -1,0 +1,22 @@
+{
+  "Contract": {
+    "worst_value": "Month-to-month",
+    "churn_rate": 42.7
+  },
+  "Online Security": {
+    "worst_value": "No",
+    "churn_rate": 41.8
+  },
+  "Tech Support": {
+    "worst_value": "No",
+    "churn_rate": 41.6
+  },
+  "Payment Method": {
+    "worst_value": "Electronic check",
+    "churn_rate": 45.3
+  },
+  "Senior Citizen": {
+    "worst_value": "Yes",
+    "churn_rate": 41.7
+  }
+}

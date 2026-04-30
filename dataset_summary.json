@@ -1,0 +1,7 @@
+{
+  "total_customers": 7043,
+  "churn_rate": 26.5,
+  "total_features": 31,
+  "churned": 1869,
+  "stayed": 5174
+}
