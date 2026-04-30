@@ -196,8 +196,4 @@ http://localhost:8501
 - Deploy with a secure API backend.
 - Add user authentication and role-based access.
 
-## Author
 
-Student Name: [Insert Student Name]  
-Course: CS5998 | Master of Data Science & Artificial Intelligence  
-University: [Insert University Name]
