@@ -327,12 +327,6 @@ Documents the project title, student details, dataset summary, methods used, mod
 
 ---
 
-## Academic Integrity Note
-
-This project was completed individually. All code was written and understood by the student. AI tools were used responsibly for debugging assistance and code explanation. All decisions including feature selection, model choice, hyperparameter ranges, rule design, and evaluation strategy were made and can be justified by the student.
-
----
-
 *Built as part of CS5998 Capstone Project — Master of Data Science and AI — University of Moratuwa — 2026*
 
 
