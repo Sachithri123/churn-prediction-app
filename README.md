@@ -16,7 +16,7 @@
 
 ## Project Overview
 
-This project builds an end-to-end machine learning system that predicts customer churn risk for telecom and SaaS businesses. It goes beyond standard churn prediction by adding a rule-based retention decision engine — giving business teams a specific recommended action for each at-risk customer, not just a probability score.
+This project builds an end-to-end machine learning system that predicts customer churn risk for telecom and SaaS businesses. It goes beyond standard churn prediction by adding a rule-based retention decision engine giving business teams a specific recommended action for each at-risk customer, not just a probability score.
 
 The system addresses a real business problem: acquiring a new customer costs 5 to 25 times more than retaining an existing one. By identifying which customers are likely to leave before they actually cancel, businesses can act early and reduce revenue loss.
 
@@ -33,7 +33,7 @@ A business user opens the web dashboard, enters a customer profile (contract typ
 
 1. A churn probability percentage with a visual risk gauge
 2. A list of reasons why that specific customer is at risk, backed by data
-3. A specific retention recommendation — for example, offering a contract discount, a free service bundle, or a priority retention call — with a suggested offer and urgency level
+3. A specific retention recommendation for example, offering a contract discount, a free service bundle, or a priority retention call with a suggested offer and urgency level
 
 ---
 
@@ -329,7 +329,7 @@ Documents the project title, student details, dataset summary, methods used, mod
 
 ## Academic Integrity Note
 
-This project was completed individually. All code was written and understood by the student. AI tools were used responsibly for debugging assistance and code explanation. All decisions — including feature selection, model choice, hyperparameter ranges, rule design, and evaluation strategy — were made and can be justified by the student.
+This project was completed individually. All code was written and understood by the student. AI tools were used responsibly for debugging assistance and code explanation. All decisions including feature selection, model choice, hyperparameter ranges, rule design, and evaluation strategy were made and can be justified by the student.
 
 ---
 
